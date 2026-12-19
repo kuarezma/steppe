@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.14]
 
 ### Fixed
 - **Fresh installs failed with HTTP 404 at the graphics libraries step** ([#5](https://github.com/kuarezma/steppe/issues/5)): upstream deleted `Template-1.0.18`. Steppe now uses `Template-1.0.31` and falls back to its own checksum-pinned copy when upstream no longer has the file. Existing installs keep the libraries they have.

@@ -33,6 +33,8 @@ Steppe actively manages display modes to prevent this crash:
 - **Dynamic Screen & Wake Detection:** When plugging or unplugging external monitors, closing the laptop lid (clamshell mode), or waking the Mac from sleep, Steppe refreshes the primary display info and invalidates cached Windows modes so the next **Play** re-queries `list-modes.exe`.
 - **Early-Crash Hints:** If the game exits within 15 seconds of launch, Steppe checks the log tail: if a crash signature (`00427a2b`, `access violation`, `unhandled page fault`, or `unhandled exception`) is present, it recommends switching to the **Balanced** preset or running **Settings → Repair…**; otherwise, for a generic early exit, it prompts you to check **Settings → Export Diagnostics…** or **Show Logs**.
 
+- **Language Crash:** The same address also appears on every start after Turkish or Ukrainian is chosen in the game's settings. Steppe 0.1.14 and older do not prevent this: delete only `resource.lib` from the `cossacks` folder named below, and the game starts in English.
+
 If you still experience crash `00427A2B`:
 1. Delete the `cossacks` folder located at `~/Library/Application Support/Steppe/prefixes/cossacks3/drive_c/users/steppe/Documents/cossacks` (your campaign progress and Cloud saves are safely stored on Steam).
 2. Choose the **Balanced** or **Performance** preset in *Settings → Preset*.

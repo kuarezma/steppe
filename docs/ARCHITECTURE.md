@@ -35,7 +35,7 @@ Every stage checks disk state first, so setup is resumable and idempotent. Marke
 
 1. **Mac check**: Apple silicon, macOS ≥ 14.6, free space (≥ 16 GB), Rosetta (`arch -x86_64 /usr/bin/true`; install via the standard administrator prompt).
 2. **Engine**: resumable download (HTTP range, retries) → SHA‑256 → `tar -xJf` into a temp dir → `WinePatcher` → atomic move.
-3. **Frameworks**: only `Contents/Frameworks` is extracted from the Sikarugir template archive.
+3. **Frameworks**: only `Contents/Frameworks` is extracted from the Sikarugir template archive. If upstream no longer has the pinned file (it deletes old templates), Steppe downloads its own copy of that folder from the `runtime-*` release, pinned by its own SHA‑256. Installs that already have a template listed in `supersededTemplateSHA256` keep it.
 4. **Prefix**: `wineboot --init`, then isolation (drive mappings other than `C:` removed, user-folder symlinks replaced by real folders), `AeDebug` disabled, DirectSound buffering values.
 5. **Steam**: official installer copied *into* the prefix (the isolated prefix has no drive that maps the Mac's disk, so the installer cannot be run from outside) and run silently.
 6. **Sign‑in and game**: Steam is started; the app polls `config/loginusers.vdf` (existence only) and `steamapps/appmanifest_333420.acf` (state flags and byte counters only; account fields are never parsed). Once signed in it sends `steam://install/333420`.

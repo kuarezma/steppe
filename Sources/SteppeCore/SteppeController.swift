@@ -488,15 +488,15 @@ public final class SteppeController: ObservableObject {
     // MARK: Stage: frameworks
 
     private func frameworksAreReady() -> Bool {
-        guard let marker = ComponentMarker.read(paths.frameworksMarker), marker.checksum == manifest.template.sha256 else { return false }
+        guard let marker = ComponentMarker.read(paths.frameworksMarker),
+              marker.checksum == manifest.template.sha256 || manifest.supersededTemplateSHA256.contains(marker.checksum) else { return false }
         return FileManager.default.fileExists(atPath: paths.frameworksDir.appendingPathComponent("libfreetype.6.dylib").path)
     }
 
     private func ensureFrameworks() async throws {
         if frameworksAreReady() { set(.frameworks, .done); return }
         let fm = FileManager.default
-        let archive = paths.downloadsDir.appendingPathComponent("frameworks.tar.xz")
-        try await download(manifest.template, to: archive, stage: .frameworks, label: L("Downloading graphics libraries"), share: 0.8)
+        let archive = try await downloadFrameworksArchive()
 
         set(.frameworks, .running(progress: nil, detail: L("Unpacking")))
         let staging = paths.root.appendingPathComponent("frameworks.tmp", isDirectory: true)
@@ -514,6 +514,22 @@ public final class SteppeController: ObservableObject {
             .write(paths.frameworksMarker)
         try? fm.removeItem(at: archive)
         set(.frameworks, .done)
+    }
+
+    /// Downloads the pinned template, or Steppe's own copy once upstream no longer serves that exact file.
+    private func downloadFrameworksArchive() async throws -> URL {
+        let label = L("Downloading graphics libraries")
+        let archive = paths.downloadsDir.appendingPathComponent("frameworks.tar.xz")
+        do {
+            try await download(manifest.template, to: archive, stage: .frameworks, label: label, share: 0.8)
+            return archive
+        } catch let error as DownloadError where error.isFileUnavailable {
+            guard let mirror = manifest.templateMirror else { throw error }
+            Log.shared.warn("\(manifest.template.name) is not available upstream (\(error.localizedDescription)); using \(mirror.name)")
+            let copy = paths.downloadsDir.appendingPathComponent("frameworks-mirror.tar.xz")
+            try await download(mirror, to: copy, stage: .frameworks, label: label, share: 0.8)
+            return copy
+        }
     }
 
     // MARK: Stage: prefix

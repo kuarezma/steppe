@@ -21,6 +21,25 @@ The public key is committed (`Config/sparkle_public_key.txt`) and embedded in th
 
 If the private key is lost, installed copies can never be updated (they would have to download a new build), so back it up. To let GitHub Actions publish releases, store the exported key's contents as the repository secret `SPARKLE_PRIVATE_KEY`.
 
+## The graphics library copy
+
+Upstream ([Sikarugir-App/Template](https://github.com/Sikarugir-App/Template/releases)) keeps only its newest templates, so a pinned archive returns HTTP 404 within weeks. Steppe therefore keeps its own copy in a separate `runtime-<version>` release. When `template` in `RuntimeManifest.swift` changes:
+
+1. Build the copy from the verified upstream archive. It must contain **only** `Contents/Frameworks`: the full template also includes Apple's D3DMetal, which must not be redistributed.
+
+   ```bash
+   /usr/bin/tar --options xz:compression-level=9 -cJf Steppe-frameworks-1.0.31.tar.xz --include='Template-1.0.31.app/Contents/Frameworks*' @Template-1.0.31.tar.xz
+   ```
+
+2. Put its SHA-256 and size in `templateMirror`, and add the previous template's SHA-256 to `supersededTemplateSHA256` if existing installs can keep it.
+3. Upload it **before** releasing the app. `--latest=false` is essential: the update feed is read from the *latest* release.
+
+   ```bash
+   gh release create runtime-1.0.31 Steppe-frameworks-1.0.31.tar.xz --repo kuarezma/steppe --latest=false --title "Runtime libraries 1.0.31" --notes "Unmodified Contents/Frameworks from Sikarugir Template 1.0.31, used by Steppe when the original is no longer available."
+   ```
+
+Never delete a `runtime-*` release that a published Steppe version points to.
+
 ## Cutting a release
 
 1. Update `CHANGELOG.md` and add `docs/release-notes/<version>.md`. `Scripts/build-app.sh` derives `CFBundleVersion` deterministically from semantic `VERSION` (`((MAJOR * 1000000 + MINOR * 1000 + PATCH) * 1000 + PRERELEASE_OFFSET)`, where pre-releases `-alpha*`/`-beta*`/`-rc*` use `< 999` and final releases use `999`, e.g. `0.2.0-rc1` -> `2000501`, `0.2.0` -> `2000999`), keeping Sparkle builds strictly monotonic without depending on CI run numbers or git commit counts.

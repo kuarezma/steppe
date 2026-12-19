@@ -38,6 +38,11 @@ public struct RuntimeManifest: Sendable {
     /// Top-level directory inside the engine archive.
     public let engineArchiveRoot: String
     public let template: Download
+    /// Steppe's own copy of `templateFrameworksPath` from `template`. Upstream only keeps its newest templates,
+    /// so the pinned one disappears from `template.url` within weeks (see docs/RELEASING.md).
+    public let templateMirror: Download?
+    /// Templates pinned by earlier Steppe versions that still work; installs that have one are left alone.
+    public let supersededTemplateSHA256: Set<String>
     /// Path of the library directory inside the template archive.
     public let templateFrameworksPath: String
     public let winemac: WinemacPatch
@@ -57,12 +62,21 @@ public struct RuntimeManifest: Sendable {
         ),
         engineArchiveRoot: "wswine.bundle",
         template: Download(
-            name: "Template-1.0.18",
-            url: URL(string: "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.18.tar.xz")!,
-            sha256: "00d1fcb66aebdef51981b26476a2fe8cd600c39552166f0e733f57272d9e97b3",
-            sizeBytes: 87_468_948
+            name: "Template-1.0.31",
+            url: URL(string: "https://github.com/Sikarugir-App/Template/releases/download/v1.0/Template-1.0.31.tar.xz")!,
+            sha256: "39f8d3ee1bfbb6f106cddef7a6106159b49d4ac5427e7f138f1284e7091a81f5",
+            sizeBytes: 103_184_164
         ),
-        templateFrameworksPath: "Template-1.0.18.app/Contents/Frameworks",
+        templateMirror: Download(
+            name: "Steppe-frameworks-1.0.31",
+            url: URL(string: "https://github.com/kuarezma/steppe/releases/download/runtime-1.0.31/Steppe-frameworks-1.0.31.tar.xz")!,
+            sha256: "1a9c7824cb5134307a3b67ded8e608da22eff09426c59ef1daa2a48f334c86ce",
+            sizeBytes: 52_279_404
+        ),
+        supersededTemplateSHA256: [
+            "00d1fcb66aebdef51981b26476a2fe8cd600c39552166f0e733f57272d9e97b3", // Template-1.0.18, Steppe 0.1.0 to 0.1.13
+        ],
+        templateFrameworksPath: "Template-1.0.31.app/Contents/Frameworks",
         winemac: WinemacPatch(
             relativePath: "lib/wine/x86_64-unix/winemac.so",
             originalSHA256: "4cbf65e363d6d8b5a70dba719b50b811fb4b2705985e93f777c6cb7a12878eb0",

@@ -91,7 +91,8 @@ enum Diagnostics {
         lines.append("Settings: quitSteamAfterGame=\(s.settings.quitSteamAfterGame) speedPatches=\(s.settings.enableSpeedPatches) notchHUD=\(s.settings.enableNotchHUD) multithreaded=\(s.settings.multithreadedEngine) mic=\(s.settings.enableMicrophone) mathPatches=\(s.settings.experimentalMathPatches) frameTimes=\(s.settings.recordFrameTimes)")
         lines.append("Microphone permission: \(s.microphoneStatus.rawValue)")
         lines.append("Free disk: \(ByteCountFormatter.string(fromByteCount: s.freeBytes, countStyle: .file))")
-        lines.append("Engine: \(s.manifest.engine.name), frameworks: \(s.manifest.template.name)")
+        let frameworks = ComponentMarker.read(s.paths.frameworksMarker)?.name ?? "not installed"
+        lines.append("Engine: \(s.manifest.engine.name), frameworks: \(frameworks) (current: \(s.manifest.template.name))")
         lines.append("Phase: \(s.phase)")
         lines.append("Stages:")
         lines.append(contentsOf: s.stageSummary.map { "  \($0)" })

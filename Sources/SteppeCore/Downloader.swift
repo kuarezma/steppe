@@ -12,6 +12,14 @@ public enum DownloadError: Error, LocalizedError {
     case checksumMismatch(expected: String, actual: String)
     case network(String)
 
+    /// The server answered but does not have the expected file, so another source can help (unlike a connection problem).
+    var isFileUnavailable: Bool {
+        switch self {
+        case .badStatus, .sizeMismatch, .checksumMismatch: return true
+        case .network: return false
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
         case .badStatus(let code): return L("The server answered with HTTP %d.", Int32(code))

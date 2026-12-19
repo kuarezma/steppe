@@ -785,6 +785,7 @@ public final class SteppeController: ObservableObject {
 
             seedFirstRunFiles(resolution)
             applyTuning(resolution)
+            prepareStartupLanguage()
             if settings.enableSpeedPatches {
                 let speedStatus = installSpeedLibraries()
                 Log.shared.info("Speed libraries: \(speedStatus)")
@@ -1065,6 +1066,15 @@ public final class SteppeController: ObservableObject {
             Log.shared.info("Profile tuning: updated \(outcome.updated.count), unchanged \(outcome.unchanged.count), skipped \(outcome.skipped.count)")
         } catch {
             Log.shared.warn("Profile tuning failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func prepareStartupLanguage() {
+        guard let docsDir = paths.gameDocumentsDir else { return }
+        do {
+            if try StartupLanguage.prepare(documentsGameDir: docsDir) { Log.shared.info("Startup language: safe font set") }
+        } catch {
+            Log.shared.warn("Could not prepare the startup language: \(error.localizedDescription)")
         }
     }
 

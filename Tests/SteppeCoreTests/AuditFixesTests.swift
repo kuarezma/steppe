@@ -590,9 +590,13 @@ final class AuditFixesTests: XCTestCase {
                 self.manifestURL = manifestURL
             }
 
-            func markSteamLaunched() {
+            private var _resourceAtLaunch: String?
+            var resourceAtLaunch: String? { lock.withLock { _resourceAtLaunch } }
+
+            func markSteamLaunched(resource: String?) {
                 lock.lock()
                 _steamLaunched = true
+                _resourceAtLaunch = resource
                 lock.unlock()
             }
 
@@ -665,7 +669,7 @@ final class AuditFixesTests: XCTestCase {
             func shutdownSteam(paths: SteppePaths, manifest: RuntimeManifest, environment: [String: String]) async {}
             func killAllWine(paths: SteppePaths, environment: [String: String]) async {}
             func launchSteamClient(paths: SteppePaths, manifest: RuntimeManifest, arguments: [String], environment: [String: String], logName: String) throws {
-                state.markSteamLaunched()
+                state.markSteamLaunched(resource: paths.gameDocumentsDir.flatMap { try? String(contentsOf: $0.appendingPathComponent("resource.lib"), encoding: .utf8) })
             }
             func requestGameInstall(paths: SteppePaths, manifest: RuntimeManifest, environment: [String: String]) throws {}
             func launchDialogHelper(paths: SteppePaths, arguments: [String], environment: [String: String], logName: String) throws {
@@ -723,6 +727,11 @@ final class AuditFixesTests: XCTestCase {
         }
         """.write(to: manifestURL, atomically: true, encoding: .utf8)
 
+        let docsDir = paths.driveC.appendingPathComponent("users/steppe/Documents/cossacks", isDirectory: true)
+        try fm.createDirectory(at: docsDir, withIntermediateDirectories: true)
+        let turkish = #"FontsCollectionFileName = .\data\hud\font1254.lib"# + "\r\n" + #"LocaleTableFileName = .\data\locale\tu\table.lng"# + "\r\n"
+        try Data(turkish.utf8).write(to: docsDir.appendingPathComponent("resource.lib"))
+
         let probe = PlayProbeState(manifestURL: manifestURL)
         let ctrl = SteppeController(
             nativeDir: nativeDir,
@@ -743,6 +752,7 @@ final class AuditFixesTests: XCTestCase {
             if !ctrl.isBusy, case .ready = ctrl.phase { break }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
+        XCTAssertEqual(probe.resourceAtLaunch, turkish.replacingOccurrences(of: "font1254", with: "font1252"), "the language crash must be prevented before Steam starts")
 
         XCTAssertFalse(ctrl.isBusy)
         XCTAssertEqual(ctrl.phase, .ready)

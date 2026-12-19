@@ -47,7 +47,7 @@ Every stage checks disk state first, so setup is resumable and idempotent. Marke
 2. Re-apply prefix isolation.
 3. Probe Windows monitor modes with `list-modes.exe` inside the prefix (if not already cached for the active display) and plan the render resolution (`ResolutionPlanner` + `DisplayModes.snap`, with aspect-ratio ultrawide fallback; without the helper, the Mac's primary display size is used unchecked).
 4. `GameBootstrap` creates first-run files if they are missing (see below).
-5. `ProfileTuner` writes the planned resolution and `multithreadedEngine` setting into every existing `profile.cfg` (lossless ISO-Latin-1 round-trip, backup `profile.cfg.steppe-orig`).
+5. `ProfileTuner` writes the planned resolution and `multithreadedEngine` setting into every existing `profile.cfg` (lossless ISO-Latin-1 round-trip, backup `profile.cfg.steppe-orig`). `StartupLanguage` then prevents the language crash (see below).
 6. When speed patches are enabled, `GameFiles` replaces `ogg.dll`/`vorbis.dll`/`vorbisfile.dll` if they are the verified originals or older Steppe builds (backup `*.steppe-orig`); when disabled, `GameFiles.restoreSpeedLibraries` restores those three DLLs while leaving Notch HUD backups intact. `GameFiles.applyNotchHUD` then applies or restores the Notch HUD layout according to `enableNotchHUD` and display notch detection.
 7. Ensure Wine engine audio entitlements and optional macOS microphone permission, then start `Steam.exe -applaunch 333420` with `WINEESYNC=0` (and `DYLD_INSERT_LIBRARIES=libglfix.dylib`, `GLFIX_REMAP=2` when speed patches are enabled).
 8. Poll until `cossacks.exe` is running (allowing up to 600 s normally, or up to 3600 s while Steam downloads a game update).
@@ -62,6 +62,9 @@ Cossacks 3 requires screen resolutions that Windows can enumerate via `EnumDispl
 
 ### Lossless Delphi Profile Encoding (`ProfileTuner.swift`)
 Cossacks 3 stores user preferences in 32-bit Delphi ANSI format (`profile.cfg`). Standard UTF-8 decoding can corrupt or strip non-ASCII characters found in Turkish, Cyrillic, or Eastern European player names. `ProfileTuner` reads and writes `profile.cfg` using byte-preserving `ISO-Latin-1` (`.isoLatin1`), altering only the ASCII digits of the resolution parameters while keeping all multi-byte player names and game settings intact.
+
+### Startup language (`StartupLanguage.swift`)
+The game saves the language and font list for its next start in `Documents/cossacks/resource.lib`. With Turkish + `font1254.lib` (reproduced on an M3, macOS 27.3) or Ukrainian + `font1251.lib` (reported in issue #1) it crashes at `0x00427A2B` inside `LoadFromStreamProject`, before any resolution is applied. Turkish + `font1252.lib` and English + `font1254.lib` both start, so it is the combination that fails; why is not known. For languages that have their own font list, Steppe writes `font1252.lib` to `resource.lib` and English to the active profile's `lang` before each launch. The game sees the mismatch after the project has loaded (`lang fixed` in its log), applies the language from `resource.lib` with its own font list, and corrects the profile. Czech, Polish and Russian take the same path but have not been tried in the game.
 
 ### Early-Crash Classification (`LaunchOutcome.swift`)
 When the game exits, `SteppeController` passes runtime duration and log output to `LaunchOutcome.classify()`. Sessions ending under 15 seconds are inspected for fatal signatures (including `00427a2b`, `access violation`, and `unhandled page fault`). Instead of returning silently to a ready state, Steppe recognizes the failure and presents tailored recovery suggestions.

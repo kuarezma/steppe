@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.15]
 
 ### Fixed
 - **Cossacks 3 crashed at `00427A2B` on every start after choosing Turkish or Ukrainian in the game's settings** ([#1](https://github.com/kuarezma/steppe/issues/1)): the game could not load that language together with its own font list while starting. Before each launch Steppe now selects the font list that starts, and the game switches to the right one by itself.
